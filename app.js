@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-const VERSION='1.0.4';
+const VERSION='1.0.5';
 const KEY='cardiolog.data.v1';
 const OLD_KEY='pulspilot.data.v1';
 const LIMIT_DEFAULT={highSys:135,highDia:85,lowSys:90,lowDia:60,lowPulse:50,highPulse:100};
@@ -79,18 +79,15 @@ const localDate=(s)=>new Date((s||today())+'T12:00:00');
 const fromDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const dateLabel=date=>validDate(date)?`${date.slice(8,10)}.${date.slice(5,7)}.${date.slice(0,4)}`:date;
 const decimalVal=n=>n===null?'':String(n);
-function defaults(){return {schema:1,profile:{name:'',dob:'',age:null,height:null,weight:null},limits:{...LIMIT_DEFAULT},bp:[],weights:[],meds:[
-{id:'seed-biso',name:'BisoLich',agent:'Bisoprololfumarat',strength:'1,25 mg',reason:'Puls',schedule:'1–0–0 (handschriftlich; bitte prüfen)',time:'',asNeeded:false,notes:'Vom Foto übernommen. Dosierung und Zeitpunkt unbedingt mit der ärztlichen Verordnung abgleichen.',verified:false},
-{id:'seed-hct',name:'HCT – 1 A Pharma',agent:'Hydrochlorothiazid',strength:'12,5 mg',reason:'Wasser / Entwässerung (Foto)',schedule:'Bei Bedarf – genaue Dosierung bitte abklären',time:'',asNeeded:true,notes:'Nutzerangabe: bei Bedarf. Handschrift auf der Packung nicht eindeutig, daher keine verbindliche Einnahmeanweisung übernommen.',verified:false}
-]}};
+function defaults(){return {schema:1,profile:{name:'',address:'',dob:'',age:null,height:null,weight:null},limits:{...LIMIT_DEFAULT},bp:[],weights:[],meds:[]}};
 function normalize(input){
  const base=defaults();if(!input||typeof input!=='object')return base;
  const p=input.profile&&typeof input.profile==='object'?input.profile:{};
  const bounded=(v,min,max)=>{if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?n:null};
- const obj={schema:1,profile:{name:cleanStr(p.name,120),dob:validDate(p.dob)&&p.dob<=today()?p.dob:'',age:bounded(p.age,0,120),height:bounded(p.height,80,250),weight:bounded(p.weight,20,500)},limits:{...LIMIT_DEFAULT,...(input.limits&&typeof input.limits==='object'?input.limits:{})},bp:[],weights:[],meds:[]};
+ const obj={schema:1,profile:{name:cleanStr(p.name,120),address:cleanStr(p.address,300),dob:validDate(p.dob)&&p.dob<=today()?p.dob:'',age:bounded(p.age,0,120),height:bounded(p.height,80,250),weight:bounded(p.weight,20,500)},limits:{...LIMIT_DEFAULT,...(input.limits&&typeof input.limits==='object'?input.limits:{})},bp:[],weights:[],meds:[]};
  if(Array.isArray(input.bp))obj.bp=input.bp.filter(r=>r&&validDate(r.date)&&validTime(r.time)&&Number.isInteger(Number(r.sys))&&Number.isInteger(Number(r.dia))&&Number.isInteger(Number(r.pulse))&&Number(r.sys)>=40&&Number(r.sys)<=300&&Number(r.dia)>=25&&Number(r.dia)<=200&&Number(r.sys)>Number(r.dia)&&Number(r.pulse)>=20&&Number(r.pulse)<=250).slice(0,50000).map(r=>({id:cleanStr(r.id||uid(),90),date:r.date,time:r.time,sys:Number(r.sys),dia:Number(r.dia),pulse:Number(r.pulse),period:PERIODS[r.period]?r.period:guessPeriod(r.time),meal:MEALS[r.meal]?r.meal:'none',mealTiming:TIMES[r.mealTiming]!==undefined?r.mealTiming:'unknown',situation:['rest','activity','other'].includes(r.situation)?r.situation:'rest',symptom:SYMPTOMS[r.symptom]?r.symptom:'none',note:cleanStr(r.note,1000)}));
  if(Array.isArray(input.weights))obj.weights=input.weights.filter(r=>r&&validDate(r.date)&&validTime(r.time)&&Number(r.weight)>=20&&Number(r.weight)<=500).slice(0,50000).map(r=>({id:cleanStr(r.id||uid(),90),date:r.date,time:r.time,weight:Number(r.weight),note:cleanStr(r.note,500)}));
- if(Array.isArray(input.meds))obj.meds=input.meds.filter(r=>r&&r.name).slice(0,300).map(r=>({id:cleanStr(r.id||uid(),90),name:cleanStr(r.name,120),agent:cleanStr(r.agent,120),strength:cleanStr(r.strength,60),reason:cleanStr(r.reason,120),schedule:cleanStr(r.schedule,180),time:validTime(r.time)?r.time:'',asNeeded:!!r.asNeeded,notes:cleanStr(r.notes,600),effectsCustom:cleanStr(r.effectsCustom,2000),interactionsCustom:cleanStr(r.interactionsCustom,2000),verified:!!r.verified}));
+ if(Array.isArray(input.meds))obj.meds=input.meds.filter(r=>r&&r.name).slice(0,300).map(r=>({id:cleanStr(r.id||uid(),90),name:cleanStr(r.name,120),agent:cleanStr(r.agent,120),strength:cleanStr(r.strength,60),reason:cleanStr(r.reason,120),schedule:cleanStr(r.schedule,180),time:validTime(r.time)?r.time:'',asNeeded:!!r.asNeeded,notes:cleanStr(r.notes,600),effectsCustom:cleanStr(r.effectsCustom,2000),interactionsCustom:cleanStr(r.interactionsCustom,2000),forBp:r.forBp===true,verified:!!r.verified}));
  const ranges={highSys:[90,200],highDia:[60,125],lowSys:[60,120],lowDia:[35,90],lowPulse:[30,90],highPulse:[70,180]};
  for(const k of Object.keys(LIMIT_DEFAULT)){const n=Number(obj.limits[k]);obj.limits[k]=Number.isFinite(n)&&n>=ranges[k][0]&&n<=ranges[k][1]?n:LIMIT_DEFAULT[k]}
  if(obj.limits.lowSys>=obj.limits.highSys||obj.limits.lowDia>=obj.limits.highDia||obj.limits.lowPulse>=obj.limits.highPulse)obj.limits={...LIMIT_DEFAULT};
@@ -187,11 +184,11 @@ function renderMeds(){
 function openMed(id){const m=id?data.meds.find(r=>r.id===id):null;
  $('medForm').reset();$('medId').value=m?.id||'';
  for(const [k,v] of [['Name',m?.name||''],['Agent',m?.agent||''],['Strength',m?.strength||''],['Reason',m?.reason||''],['Schedule',m?.schedule||''],['Time',m?.time||''],['Notes',m?.notes||''],['EffectsCustom',m?.effectsCustom||''],['InteractionsCustom',m?.interactionsCustom||'']])$(`med${k}`).value=v;
- $('medAsNeeded').checked=!!m?.asNeeded;$('medVerified').checked=!!m?.verified;$('medFormTitle').textContent=m?'Medikament bearbeiten':'Medikament hinzufügen';
+ $('medForBp').checked=!!m?.forBp;$('medAsNeeded').checked=!!m?.asNeeded;$('medVerified').checked=!!m?.verified;$('medFormTitle').textContent=m?'Medikament bearbeiten':'Medikament hinzufügen';
  $('medEditPanel').classList.remove('hidden');updateMedKnowledgePreview();$('medEditPanel').scrollIntoView({block:'nearest'});
 }
 function saveMed(e){e.preventDefault();
- const m={id:$('medId').value||uid(),name:$('medName').value.trim(),agent:$('medAgent').value.trim(),strength:$('medStrength').value.trim(),reason:$('medReason').value.trim(),schedule:$('medSchedule').value.trim(),time:$('medTime').value,asNeeded:$('medAsNeeded').checked,verified:$('medVerified').checked,notes:$('medNotes').value.trim(),effectsCustom:$('medEffectsCustom').value.trim(),interactionsCustom:$('medInteractionsCustom').value.trim()};
+ const m={id:$('medId').value||uid(),name:$('medName').value.trim(),agent:$('medAgent').value.trim(),strength:$('medStrength').value.trim(),reason:$('medReason').value.trim(),schedule:$('medSchedule').value.trim(),time:$('medTime').value,asNeeded:$('medAsNeeded').checked,forBp:$('medForBp').checked,verified:$('medVerified').checked,notes:$('medNotes').value.trim(),effectsCustom:$('medEffectsCustom').value.trim(),interactionsCustom:$('medInteractionsCustom').value.trim()};
  if(!m.name){toast('Bitte den Medikamentennamen angeben.');return}
  if(!data.meds.some(r=>r.id===m.id)&&data.meds.length>=300){toast('Maximal 300 Medikamente möglich.');return}
  const idx=data.meds.findIndex(r=>r.id===m.id);const old=idx>=0?{...data.meds[idx]}:null;
@@ -199,11 +196,23 @@ function saveMed(e){e.preventDefault();
  if(!persist()){if(idx<0)data.meds.pop();else data.meds[idx]=old;return}
  $('medEditPanel').classList.add('hidden');renderMeds();toast('Medikament und Hinweise gespeichert.');
 }
-function fillProfile(){const p=data.profile;$('profileName').value=p.name||'';$('profileDob').value=p.dob||'';$('profileAge').value=age()??'';$('profileHeight').value=decimalVal(p.height);$('profileWeight').value=decimalVal(p.weight);showProfileCalc();for(const k of Object.keys(LIMIT_DEFAULT)){$(`limit${k[0].toUpperCase()}${k.slice(1)}`).value=data.limits[k]}}
+function fillProfile(){const p=data.profile;
+ $('profileAddress').value=p.address||'';
+ const meds=data.meds.filter(m=>m.forBp);
+ $('profileBpMeds').innerHTML=meds.length?'<ul>'+meds.map(m=>'<li>'+[m.name,m.strength,m.schedule].filter(Boolean).map(esc).join(' · ')+'</li>').join('')+'</ul>':'<p>Noch keine Blutdruckmedikamente markiert.</p>';
+ $('profileName').value=p.name||'';$('profileDob').value=p.dob||'';$('profileAge').value=age()??'';$('profileHeight').value=decimalVal(p.height);$('profileWeight').value=decimalVal(p.weight);showProfileCalc();for(const k of Object.keys(LIMIT_DEFAULT)){$(`limit${k[0].toUpperCase()}${k.slice(1)}`).value=data.limits[k]}}
 function showProfileCalc(){const height=decimal($('profileHeight').value),weight=decimal($('profileWeight').value);$('profileCalculated').textContent=`Alter: ${$('profileAge').value||'–'} Jahre · BMI: ${height&&weight?fmt(weight/Math.pow(height/100,2),1):'–'}${height&&weight?' kg/m²':''}. Ein BMI ist keine medizinische Blutdruck-Zielwertberechnung.`}
-function saveProfile(e){e.preventDefault();const p={name:cleanStr($('profileName').value,120).trim(),dob:$('profileDob').value||'',age:decimal($('profileAge').value),height:decimal($('profileHeight').value),weight:decimal($('profileWeight').value)};
+function saveProfile(e){e.preventDefault();const p={address:$('profileAddress').value.trim(),name:cleanStr($('profileName').value,120).trim(),dob:$('profileDob').value||'',age:decimal($('profileAge').value),height:decimal($('profileHeight').value),weight:decimal($('profileWeight').value)};
  if(p.dob&&(!validDate(p.dob)||p.dob>today())){toast('Ungültiges Geburtsdatum.');return}if(p.age!==null&&(p.age<0||p.age>120)||p.height!==null&&(p.height<80||p.height>250)||p.weight!==null&&(p.weight<20||p.weight>500)){toast('Bitte persönliche Daten prüfen.');return}
- const oldProfile={...data.profile},oldWeightsLength=data.weights.length,prev=decimal(data.profile.weight);data.profile=p;if(p.weight!==null&&p.weight!==prev){data.weights.push({id:uid(),date:today(),time:timeNow(),weight:p.weight,note:'Aktuelles Gewicht im Profil aktualisiert'})}if(!persist()){data.profile=oldProfile;data.weights.length=oldWeightsLength;return}fillProfile();renderHome();toast('Profil gespeichert.')}
+ const oldProfile={...data.profile},oldWeightsLength=data.weights.length,prev=decimal(data.profile.weight);data.profile=p;if(p.weight!==null&&p.weight!==prev){data.weights.push({id:uid(),date:today(),time:timeNow(),weight:p.weight,note:'Aktuelles Gewicht im Profil aktualisiert'})}if(!persist()){data.profile=oldProfile;data.weights.length=oldWeightsLength;return}fillProfile();renderHome();toast('Profil gespeichert.');
+ if(e.submitter?.id==='profileAddMed'){
+  setPage('medikamente');
+  openMed('');
+  $('medForBp').checked=true;
+  $('medReason').value='Blutdruck';
+  $('medName').focus();
+ }
+}
 function saveLimits(e){e.preventDefault();const next={};for(const k of Object.keys(LIMIT_DEFAULT)){const el=$(`limit${k[0].toUpperCase()}${k.slice(1)}`);next[k]=Number(el.value);if(!el.validity.valid||!Number.isFinite(next[k])){toast('Bitte gültige Grenzwerte angeben.');return}}if(next.lowSys>=next.highSys||next.lowDia>=next.highDia||next.lowPulse>=next.highPulse){toast('Untere Grenzwerte müssen unter den oberen liegen.');return}const old=data.limits;data.limits=next;if(!persist()){data.limits=old;return}renderAll();toast('Grenzwerte gespeichert.')}
 
 

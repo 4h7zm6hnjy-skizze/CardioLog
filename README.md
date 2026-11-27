@@ -1,6 +1,6 @@
 # CardioLog – Blutdruck, Puls und Gewicht
 
-Version **1.0.4**, Stand 21.10.2026.
+Version **1.0.5**, Stand 27.11.2026.
 
 ## Einrichtung als iPhone-Webapp
 
@@ -18,7 +18,7 @@ Das ZIP-Archiv ist das Veröffentlichungs-Paket. Zum dauerhaften Speichern ist d
 - Drei Diagramme mit verbundenen Messpunkten und Zeiträumen Tag/Woche/Monat/Jahr/10 Jahre.
 - Monatliche und jährliche Statistik.
 - Bearbeitbare persönliche Daten (Name, Geburtsdatum/Alter, Größe, Gewicht) und individuell anpassbare Warnschwellen.
-- Zwei **unbestätigte** Medikamenteneinträge aus dem Foto (BisoLich 1,25 mg und HCT 12,5 mg) als Startvorlage; alle Angaben müssen ärztlich oder mit der Apotheke abgeglichen werden.
+- Unter „Mein Profil“ lassen sich Name, Adresse, Alter, Gewicht und eigene Blutdruckmedikamente erfassen. Bereits gespeicherte Medikamente lassen sich im Medikamentenplan als Blutdruckmedikament markieren.
 - Berichtsauswahl und Drucken. **PDF speichern** verwendet den Safari-Druckdialog: über die Druckvorschau das PDF teilen und in **Dateien** sichern.
 - JSON-Datensicherung / Import und CSV-Export.
 - Update prüfen und installieren, wenn eine neuere Version im selben Webverzeichnis veröffentlicht wurde (über den Service Worker).

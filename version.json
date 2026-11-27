@@ -1,5 +1,5 @@
 {
-  "version": "1.0.4",
-  "released": "2026-10-21",
-  "notes": "Sicherer Rollback bei Speicherfehlern, validierter Backup-Import, CSV-Formelschutz, korrekt gefärbte Diagrammwerte und zuverlässigere Update-Rückmeldung."
+  "version": "1.0.5",
+  "released": "2026-11-27",
+  "notes": "Adresse und persönliche Blutdruckmedikamente im Profil erfassen."
 }
